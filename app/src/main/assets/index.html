@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>MovieBox Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+  :root {
+    --bg: #07080e;
+    --card: #121524;
+    --red: #ff2558;
+    --blue: #00d2ff;
+    --text: #f0f4ff;
+    --muted: #8b95b5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 60px; }
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(7, 8, 14, 0.96); backdrop-filter: blur(8px);
+    padding: 12px 14px; border-bottom: 1px solid rgba(0, 210, 255, 0.22);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; }
+  .brand {
+    font-size: 19px; font-weight: 800; letter-spacing: 0.6px;
+    background: linear-gradient(90deg, var(--red), var(--blue));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 99px;
+    background: #171c31; color: var(--blue); border: 1px solid rgba(0,210,255,0.3);
+  }
+  .search-bar { display: flex; gap: 8px; margin-top: 10px; }
+  .search-bar input {
+    flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #262c47;
+    background: #101322; color: #fff; outline: none; font-size: 14px;
+  }
+  .search-bar button {
+    padding: 10px 15px; border: none; border-radius: 10px; font-weight: 700;
+    background: linear-gradient(135deg, var(--red), var(--blue)); color: #fff;
+  }
+  .controls { display: flex; gap: 6px; margin-top: 8px; }
+  .controls select {
+    flex: 1; background: #101322; color: #cfd6f2; border: 1px solid #262c47;
+    border-radius: 8px; padding: 6px 8px; font-size: 12px;
+  }
+  .tabs { display: flex; gap: 8px; padding: 12px 14px 4px; }
+  .tab {
+    flex: 1; text-align: center; padding: 9px; border-radius: 10px;
+    background: var(--card); color: var(--muted); font-weight: 700; font-size: 12px;
+    border: 1px solid transparent; transition: transform 0.12s;
+  }
+  .tab.active { color: #fff; border-color: var(--blue); box-shadow: 0 0 12px rgba(0,210,255,0.22); }
+  .tab:active { transform: scale(0.96); }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px 14px; }
+  .card {
+    background: var(--card); border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.06); transition: transform 0.14s;
+  }
+  .card:active { transform: scale(0.97); }
+  .card img { width: 100%; height: 215px; object-fit: cover; display: block; background: #1a1f36; }
+  .card-body { padding: 8px 10px; }
+  .card-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 11px; color: var(--blue); margin-top: 3px; }
+  .status { text-align: center; color: var(--muted); padding: 24px 14px; font-size: 13px; }
+  .modal {
+    position: fixed; inset: 0; background: rgba(5, 6, 12, 0.97); z-index: 100;
+    display: none; flex-direction: column; padding: 14px; overflow-y: auto;
+  }
+  .modal.open { display: flex; }
+  .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .btn-close { background: var(--red); color: #fff; border: none; padding: 7px 13px; border-radius: 8px; font-weight: 700; }
+  .player-box { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 10px; overflow: hidden; }
+  .player-box video { width: 100%; height: 100%; }
+  .ep-row { display: flex; gap: 8px; margin-top: 10px; }
+  .ep-row input {
+    width: 72px; padding: 8px; border-radius: 8px; border: 1px solid #262c47;
+    background: #101322; color: #fff; font-size: 13px; text-align: center;
+  }
+  .ep-row button {
+    flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 700;
+    background: linear-gradient(135deg, var(--red), var(--blue)); color: #fff; font-size: 13px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    padding: 6px 10px; border-radius: 8px; background: #181d33; color: #fff;
+    border: 1px solid #2b3354; font-size: 12px; font-weight: 600;
+  }
+  .chip.active { border-color: var(--blue); color: var(--blue); }
+  .desc { margin-top: 12px; font-size: 13px; line-height: 1.5; color: #cfd6f2; }
+  .raw-box {
+    margin: 12px 14px; padding: 12px; background: #101322; border-radius: 10px;
+    border: 1px solid #262c47; font-family: monospace; font-size: 11px;
+    white-space: pre-wrap; word-break: break-all; max-height: 55vh; overflow: auto;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <div class="brand">MOVIEBOX PRO</div>
+    <div id="authBadge" class="badge">Connecting...</div>
+  </div>
+  <div class="search-bar">
+    <input id="q" type="text" placeholder="Search movies, series, anime..." />
+    <button onclick="doSearch()">Search</button>
+  </div>
+  <div class="controls">
+    <select id="modeSel">
+      <option value="auto">Mode: Auto (Mobile + H5)</option>
+      <option value="mobile">Mode: Mobile BFF Only</option>
+      <option value="h5">Mode: H5 Web Only</option>
+    </select>
+    <select id="hostSel" onchange="applyHosts()">
+      <option value="">Host: Auto Failover</option>
+      <option value="m:https://apig.inmoviebox.com">apig.inmoviebox.com</option>
+      <option value="m:https://api6.aoneroom.com">api6.aoneroom.com</option>
+      <option value="m:https://api5.aoneroom.com">api5.aoneroom.com</option>
+      <option value="m:https://api4.aoneroom.com">api4.aoneroom.com</option>
+      <option value="m:https://api.inmoviebox.com">api.inmoviebox.com</option>
+      <option value="h:https://h5.aoneroom.com">h5.aoneroom.com</option>
+      <option value="h:https://moviebox.ng">moviebox.ng</option>
+      <option value="h:https://moviebox.ph">moviebox.ph</option>
+    </select>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tab-home" onclick="switchTab('home')">Results</div>
+  <div class="tab" id="tab-saved" onclick="switchTab('saved')">Saved</div>
+  <div class="tab" id="tab-debug" onclick="switchTab('debug')">API Log</div>
+</div>
+
+<div id="content" class="grid"></div>
+<div id="debugBox" class="raw-box" style="display:none;">No API calls yet.</div>
+<div id="status" class="status">Search anything above to load from Mobile/H5 BFF.</div>
+
+<div id="modal" class="modal">
+  <div class="modal-top">
+    <h3 id="m-title" style="font-size:15px; padding-right:10px;"></h3>
+    <button class="btn-close" onclick="closeModal()">Close</button>
+  </div>
+  <div class="player-box"><video id="videoEl" controls playsinline></video></div>
+  <div class="ep-row">
+    <input id="seIn" type="number" value="0" min="0" placeholder="SE" />
+    <input id="epIn" type="number" value="0" min="0" placeholder="EP" />
+    <button onclick="loadStreams()">Load Stream</button>
+  </div>
+  <div id="streamStatus" style="margin-top:8px;font-size:12px;color:var(--blue);"></div>
+  <div id="qualityChips" class="chips"></div>
+  <div id="downloadChips" class="chips"></div>
+  <button id="favBtn" class="chip" style="margin-top:12px;width:100%;padding:10px;" onclick="toggleFav()">+ Save</button>
+  <p id="m-desc" class="desc"></p>
+</div>
+
+<script>
+let reqSeq = 1;
+const pending = {};
+let hls = null;
+let currentItem = null;
+let lastResults = [];
+let favs = JSON.parse(localStorage.getItem('mb_favs') || '[]');
+let logs = [];
+
+window.__resolveNative = function(id, resStr) {
+  if (pending[id]) {
+    try { pending[id](JSON.parse(resStr)); }
+    catch (e) { pending[id]({ ok: false, error: resStr }); }
+    delete pending[id];
+  }
+};
+
+function callNative(action, payload = {}) {
+  return new Promise(resolve => {
+    const id = reqSeq++;
+    pending[id] = res => {
+      logs.unshift(`[${action}] host=${res.host || '-'} ok=${res.ok}\n${(res.raw || res.error || '').slice(0, 500)}`);
+      if (logs.length > 15) logs.pop();
+      document.getElementById('debugBox').innerText = logs.join('\n\n----------------\n\n');
+      resolve(res);
+    };
+    if (window.NativeAPI) {
+      window.NativeAPI.call(id, action, JSON.stringify(payload));
+    } else {
+      resolve({ ok: false, error: 'NativeAPI bridge not found (run inside APK).' });
+    }
+  });
+}
+
+function parseRaw(res) {
+  if (!res || !res.ok || !res.raw) return null;
+  try { return JSON.parse(res.raw); } catch { return null; }
+}
+
+function applyHosts() {
+  const val = document.getElementById('hostSel').value;
+  const mobileHost = val.startsWith('m:') ? val.slice(2) : '';
+  const h5Host = val.startsWith('h:') ? val.slice(2) : '';
+  callNative('setHosts', { mobileHost, h5Host });
+}
+
+async function initVisitor() {
+  const res = await callNative('visitorLogin', {});
+  const badge = document.getElementById('authBadge');
+  if (res.ok) badge.innerText = 'Signed: ' + (res.host || '').replace('https://', '');
+  else badge.innerText = 'H5 Ready';
+}
+
+function extractItems(json) {
+  if (!json) return [];
+  const d = json.data || json;
+  const arr = d.items || d.list || d.results || d.subjects || [];
+  return arr.map(x => ({
+    subjectId: String(x.subjectId || x.id || ''),
+    detailPath: x.detailPath || x.detail_path || '',
+    title: x.title || x.name || 'Untitled',
+    meta: [x.releaseDate || x.year || '', x.imdbRatingValue ? '★ ' + x.imdbRatingValue : '', x.genre || ''].filter(Boolean).join(' • '),
+    img: (x.cover && x.cover.url) || x.poster || x.coverUrl || x.image || '',
+    desc: x.description || x.synopsis || ''
+  })).filter(i => i.subjectId);
+}
+
+async function doSearch() {
+  const keyword = document.getElementById('q').value.trim();
+  if (!keyword) return;
+  switchTab('home');
+  document.getElementById('content').innerHTML = '';
+  document.getElementById('status').innerText = 'Searching...';
+
+  const mode = document.getElementById('modeSel').value;
+  let items = [];
+
+  if (mode === 'mobile' || mode === 'auto') {
+    const r = await callNative('searchMobile', { keyword, page: 1 });
+    items = extractItems(parseRaw(r));
+  }
+  if (!items.length && (mode === 'h5' || mode === 'auto')) {
+    const r = await callNative('searchH5', { keyword, page: 1 });
+    items = extractItems(parseRaw(r));
+  }
+
+  lastResults = items;
+  renderCards(items);
+}
+
+function renderCards(items) {
+  const grid = document.getElementById('content');
+  grid.innerHTML = '';
+  if (!items.length) {
+    document.getElementById('status').innerText = 'No results found. Check API Log tab for raw response.';
+    return;
+  }
+  document.getElementById('status').innerText = '';
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = `
+      <img src="${item.img}" loading="lazy" alt="" />
+      <div class="card-body">
+        <div class="card-title">${item.title}</div>
+        <div class="card-meta">${item.meta || 'ID: ' + item.subjectId}</div>
+      </div>`;
+    div.onclick = () => openModal(item);
+    grid.appendChild(div);
+  });
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('debugBox').style.display = tab === 'debug' ? 'block' : 'none';
+  document.getElementById('content').style.display = tab === 'debug' ? 'none' : 'grid';
+  if (tab === 'home') renderCards(lastResults);
+  if (tab === 'saved') renderCards(favs);
+  if (tab === 'debug') document.getElementById('status').innerText = '';
+}
+
+async function openModal(item) {
+  currentItem = item;
+  document.getElementById('m-title').innerText = item.title;
+  document.getElementById('m-desc').innerText = item.desc || 'Loading details...';
+  document.getElementById('qualityChips').innerHTML = '';
+  document.getElementById('downloadChips').innerHTML = '';
+  document.getElementById('streamStatus').innerText = 'Fetching subject details...';
+  updateFavBtn();
+  document.getElementById('modal').classList.add('open');
+
+  const detailRes = await callNative('getSubject', { subjectId: item.subjectId });
+  const detailJson = parseRaw(detailRes);
+  if (detailJson && detailJson.data) {
+    const s = detailJson.data.subject || detailJson.data;
+    if (s.description) document.getElementById('m-desc').innerText = s.description;
+    if (s.detailPath && !currentItem.detailPath) currentItem.detailPath = s.detailPath;
+  }
+  loadStreams();
+}
+
+function collectUrls(obj, out = []) {
+  if (!obj || typeof obj !== 'object') return out;
+  if (Array.isArray(obj)) {
+    obj.forEach(v => collectUrls(v, out));
+    return out;
+  }
+  const u = obj.url || obj.playUrl || obj.streamUrl || obj.downloadUrl;
+  if (typeof u === 'string' && (u.startsWith('http://') || u.startsWith('https://'))) {
+    if (u.includes('.mp4') || u.includes('.m3u8') || obj.resolution || obj.quality || obj.format) {
+      out.push({
+        url: u,
+        label: (obj.resolution || obj.quality || obj.format || 'Stream') + (obj.size ? ' (' + Math.round(obj.size/1048576) + 'MB)' : '')
+      });
+    }
+  }
+  Object.values(obj).forEach(v => collectUrls(v, out));
+  return out;
+}
+
+async function loadStreams() {
+  if (!currentItem) return;
+  const se = parseInt(document.getElementById('seIn').value || '0', 10);
+  const ep = parseInt(document.getElementById('epIn').value || '0', 10);
+  const statusEl = document.getElementById('streamStatus');
+  statusEl.innerText = 'Fetching streams (play-info/v2 -> play-info -> resource/v2 -> H5)...';
+
+  const payload = { subjectId: currentItem.subjectId, se, ep, detailPath: currentItem.detailPath || '' };
+  let streams = [];
+  let downloads = [];
+
+  const endpoints = ['playInfoV2', 'playInfoV1', 'resourceV2', 'playH5'];
+  for (const act of endpoints) {
+    const r = await callNative(act, payload);
+    const j = parseRaw(r);
+    const found = collectUrls(j);
+    if (found.length) {
+      streams = found;
+      statusEl.innerText = `Loaded ${found.length} stream(s) via ${act} (${r.host})`;
+      break;
+    }
+  }
+
+  const dlRes = await callNative('downloadH5', payload);
+  downloads = collectUrls(parseRaw(dlRes));
+
+  const qBox = document.getElementById('qualityChips');
+  qBox.innerHTML = '';
+  if (!streams.length) {
+    statusEl.innerText = 'No playable stream returned. Try changing SE/EP (e.g., 1/1 for series, 0/0 for movies) or check API Log.';
+  } else {
+    streams.forEach((s, idx) => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (idx === 0 ? ' active' : '');
+      b.innerText = '▶ ' + s.label;
+      b.onclick = () => {
+        document.querySelectorAll('#qualityChips .chip').forEach(c => c.classList.remove('active'));
+        b.classList.add('active');
+        playUrl(s.url);
+      };
+      qBox.appendChild(b);
+    });
+    playUrl(streams[0].url);
+  }
+
+  const dBox = document.getElementById('downloadChips');
+  dBox.innerHTML = '';
+  downloads.forEach(d => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.style.borderColor = '#ff2558';
+    b.innerText = '⬇ ' + d.label;
+    b.onclick = () => window.NativeAPI && window.NativeAPI.openExternal(d.url);
+    dBox.appendChild(b);
+  });
+}
+
+function playUrl(url) {
+  const video = document.getElementById('videoEl');
+  if (hls) { hls.destroy(); hls = null; }
+  if (url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+    hls = new Hls();
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+  } else {
+    video.src = url;
+    video.play().catch(() => {});
+  }
+}
+
+function closeModal() {
+  const video = document.getElementById('videoEl');
+  video.pause();
+  video.removeAttribute('src');
+  if (hls) { hls.destroy(); hls = null; }
+  document.getElementById('modal').classList.remove('open');
+}
+
+function updateFavBtn() {
+  const exists = favs.some(f => f.subjectId === currentItem.subjectId);
+  document.getElementById('favBtn').innerText = exists ? '✓ Saved (Tap to Remove)' : '+ Save to Watchlist';
+}
+
+function toggleFav() {
+  const idx = favs.findIndex(f => f.subjectId === currentItem.subjectId);
+  if (idx >= 0) favs.splice(idx, 1);
+  else favs.push(currentItem);
+  localStorage.setItem('mb_favs', JSON.stringify(favs));
+  updateFavBtn();
+}
+
+initVisitor();
+</script>
+</body>
+</html>
