@@ -45,9 +45,9 @@
     flex: 1; background: #101322; color: #cfd6f2; border: 1px solid #262c47;
     border-radius: 8px; padding: 6px 8px; font-size: 12px;
   }
-  .tabs { display: flex; gap: 8px; padding: 12px 14px 4px; }
+  .tabs { display: flex; gap: 6px; padding: 10px 14px 4px; }
   .tab {
-    flex: 1; text-align: center; padding: 9px; border-radius: 10px;
+    flex: 1; text-align: center; padding: 9px 4px; border-radius: 10px;
     background: var(--card); color: var(--muted); font-weight: 700; font-size: 12px;
     border: 1px solid transparent; transition: transform 0.12s;
   }
@@ -59,13 +59,13 @@
     border: 1px solid rgba(255,255,255,0.06); transition: transform 0.14s;
   }
   .card:active { transform: scale(0.97); }
-  .card img { width: 100%; height: 215px; object-fit: cover; display: block; background: #1a1f36; }
+  .card img { width: 100%; height: 220px; object-fit: cover; display: block; background: #1a1f36; }
   .card-body { padding: 8px 10px; }
   .card-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card-meta { font-size: 11px; color: var(--blue); margin-top: 3px; }
   .status { text-align: center; color: var(--muted); padding: 24px 14px; font-size: 13px; }
   .modal {
-    position: fixed; inset: 0; background: rgba(5, 6, 12, 0.97); z-index: 100;
+    position: fixed; inset: 0; background: rgba(5, 6, 12, 0.98); z-index: 100;
     display: none; flex-direction: column; padding: 14px; overflow-y: auto;
   }
   .modal.open { display: flex; }
@@ -75,7 +75,7 @@
   .player-box video { width: 100%; height: 100%; }
   .ep-row { display: flex; gap: 8px; margin-top: 10px; }
   .ep-row input {
-    width: 72px; padding: 8px; border-radius: 8px; border: 1px solid #262c47;
+    width: 68px; padding: 8px; border-radius: 8px; border: 1px solid #262c47;
     background: #101322; color: #fff; font-size: 13px; text-align: center;
   }
   .ep-row button {
@@ -84,7 +84,7 @@
   }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chip {
-    padding: 6px 10px; border-radius: 8px; background: #181d33; color: #fff;
+    padding: 7px 11px; border-radius: 8px; background: #181d33; color: #fff;
     border: 1px solid #2b3354; font-size: 12px; font-weight: 600;
   }
   .chip.active { border-color: var(--blue); color: var(--blue); }
@@ -92,7 +92,7 @@
   .raw-box {
     margin: 12px 14px; padding: 12px; background: #101322; border-radius: 10px;
     border: 1px solid #262c47; font-family: monospace; font-size: 11px;
-    white-space: pre-wrap; word-break: break-all; max-height: 55vh; overflow: auto;
+    white-space: pre-wrap; word-break: break-all; max-height: 60vh; overflow: auto;
   }
 </style>
 </head>
@@ -100,41 +100,42 @@
 <header>
   <div class="top-row">
     <div class="brand">MOVIEBOX PRO</div>
-    <div id="authBadge" class="badge">Connecting...</div>
+    <div id="authBadge" class="badge">Loading...</div>
   </div>
   <div class="search-bar">
-    <input id="q" type="text" placeholder="Search movies, series, anime..." />
+    <input id="q" type="text" placeholder="Search movie, series, anime (e.g. Solo Leveling, Avengers)..." onkeydown="if(event.key==='Enter')doSearch()" />
     <button onclick="doSearch()">Search</button>
   </div>
   <div class="controls">
-    <select id="modeSel">
-      <option value="auto">Mode: Auto (Mobile + H5)</option>
-      <option value="mobile">Mode: Mobile BFF Only</option>
-      <option value="h5">Mode: H5 Web Only</option>
+    <select id="typeSel">
+      <option value="0">All Types</option>
+      <option value="1">Movies</option>
+      <option value="2">TV Series / Anime</option>
     </select>
     <select id="hostSel" onchange="applyHosts()">
       <option value="">Host: Auto Failover</option>
+      <option value="h:https://h5.aoneroom.com">h5.aoneroom.com</option>
+      <option value="h:https://moviebox.ng">moviebox.ng</option>
+      <option value="h:https://moviebox.ph">moviebox.ph</option>
       <option value="m:https://apig.inmoviebox.com">apig.inmoviebox.com</option>
       <option value="m:https://api6.aoneroom.com">api6.aoneroom.com</option>
       <option value="m:https://api5.aoneroom.com">api5.aoneroom.com</option>
       <option value="m:https://api4.aoneroom.com">api4.aoneroom.com</option>
       <option value="m:https://api.inmoviebox.com">api.inmoviebox.com</option>
-      <option value="h:https://h5.aoneroom.com">h5.aoneroom.com</option>
-      <option value="h:https://moviebox.ng">moviebox.ng</option>
-      <option value="h:https://moviebox.ph">moviebox.ph</option>
     </select>
   </div>
 </header>
 
 <div class="tabs">
-  <div class="tab active" id="tab-home" onclick="switchTab('home')">Results</div>
+  <div class="tab active" id="tab-home" onclick="switchTab('home')">Trending</div>
+  <div class="tab" id="tab-results" onclick="switchTab('results')">Search</div>
   <div class="tab" id="tab-saved" onclick="switchTab('saved')">Saved</div>
   <div class="tab" id="tab-debug" onclick="switchTab('debug')">API Log</div>
 </div>
 
 <div id="content" class="grid"></div>
 <div id="debugBox" class="raw-box" style="display:none;">No API calls yet.</div>
-<div id="status" class="status">Search anything above to load from Mobile/H5 BFF.</div>
+<div id="status" class="status">Loading trending movies & series...</div>
 
 <div id="modal" class="modal">
   <div class="modal-top">
@@ -145,9 +146,11 @@
   <div class="ep-row">
     <input id="seIn" type="number" value="0" min="0" placeholder="SE" />
     <input id="epIn" type="number" value="0" min="0" placeholder="EP" />
-    <button onclick="loadStreams()">Load Stream</button>
+    <button onclick="loadStreams()">Play SE/EP</button>
   </div>
   <div id="streamStatus" style="margin-top:8px;font-size:12px;color:var(--blue);"></div>
+  <div id="seasonChips" class="chips"></div>
+  <div id="episodeChips" class="chips"></div>
   <div id="qualityChips" class="chips"></div>
   <div id="downloadChips" class="chips"></div>
   <button id="favBtn" class="chip" style="margin-top:12px;width:100%;padding:10px;" onclick="toggleFav()">+ Save</button>
@@ -159,7 +162,9 @@ let reqSeq = 1;
 const pending = {};
 let hls = null;
 let currentItem = null;
-let lastResults = [];
+let currentHost = 'https://h5.aoneroom.com/';
+let homeItems = [];
+let searchResults = [];
 let favs = JSON.parse(localStorage.getItem('mb_favs') || '[]');
 let logs = [];
 
@@ -175,16 +180,14 @@ function callNative(action, payload = {}) {
   return new Promise(resolve => {
     const id = reqSeq++;
     pending[id] = res => {
-      logs.unshift(`[${action}] host=${res.host || '-'} ok=${res.ok}\n${(res.raw || res.error || '').slice(0, 500)}`);
-      if (logs.length > 15) logs.pop();
+      if (res.host) currentHost = res.host + '/';
+      logs.unshift(`[${action}] host=${res.host || '-'} ok=${res.ok}\n${(res.raw || res.error || '').slice(0, 600)}`);
+      if (logs.length > 20) logs.pop();
       document.getElementById('debugBox').innerText = logs.join('\n\n----------------\n\n');
       resolve(res);
     };
-    if (window.NativeAPI) {
-      window.NativeAPI.call(id, action, JSON.stringify(payload));
-    } else {
-      resolve({ ok: false, error: 'NativeAPI bridge not found (run inside APK).' });
-    }
+    if (window.NativeAPI) window.NativeAPI.call(id, action, JSON.stringify(payload));
+    else resolve({ ok: false, error: 'NativeAPI not found.' });
   });
 }
 
@@ -195,52 +198,75 @@ function parseRaw(res) {
 
 function applyHosts() {
   const val = document.getElementById('hostSel').value;
-  const mobileHost = val.startsWith('m:') ? val.slice(2) : '';
-  const h5Host = val.startsWith('h:') ? val.slice(2) : '';
-  callNative('setHosts', { mobileHost, h5Host });
+  callNative('setHosts', {
+    mobileHost: val.startsWith('m:') ? val.slice(2) : '',
+    h5Host: val.startsWith('h:') ? val.slice(2) : ''
+  });
 }
 
-async function initVisitor() {
-  const res = await callNative('visitorLogin', {});
-  const badge = document.getElementById('authBadge');
-  if (res.ok) badge.innerText = 'Signed: ' + (res.host || '').replace('https://', '');
-  else badge.innerText = 'H5 Ready';
-}
-
-function extractItems(json) {
-  if (!json) return [];
-  const d = json.data || json;
-  const arr = d.items || d.list || d.results || d.subjects || [];
-  return arr.map(x => ({
-    subjectId: String(x.subjectId || x.id || ''),
+function normalizeItem(x) {
+  if (!x || typeof x !== 'object') return null;
+  const id = String(x.subjectId || x.id || '');
+  if (!id || id === '0') return null;
+  return {
+    subjectId: id,
+    subjectType: x.subjectType || 1,
     detailPath: x.detailPath || x.detail_path || '',
     title: x.title || x.name || 'Untitled',
-    meta: [x.releaseDate || x.year || '', x.imdbRatingValue ? '★ ' + x.imdbRatingValue : '', x.genre || ''].filter(Boolean).join(' • '),
+    meta: [
+      x.subjectType === 2 ? 'Series' : 'Movie',
+      (x.releaseDate || '').slice(0, 4),
+      x.imdbRatingValue ? '★ ' + x.imdbRatingValue : ''
+    ].filter(Boolean).join(' • '),
     img: (x.cover && x.cover.url) || x.poster || x.coverUrl || x.image || '',
     desc: x.description || x.synopsis || ''
-  })).filter(i => i.subjectId);
+  };
+}
+
+function extractItemsDeep(json) {
+  const map = new Map();
+  function walk(node) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    if (node.subjectId && (node.title || node.cover)) {
+      const it = normalizeItem(node);
+      if (it && !map.has(it.subjectId)) map.set(it.subjectId, it);
+    }
+    Object.values(node).forEach(walk);
+  }
+  walk(json);
+  return Array.from(map.values());
+}
+
+async function initApp() {
+  callNative('visitorLogin', {});
+  document.getElementById('status').innerText = 'Loading Trending from MovieBox...';
+  let r = await callNative('trendingH5', { page: 0 });
+  let items = extractItemsDeep(parseRaw(r));
+  if (!items.length) {
+    r = await callNative('homeH5', {});
+    items = extractItemsDeep(parseRaw(r));
+  }
+  homeItems = items;
+  document.getElementById('authBadge').innerText = items.length ? 'Live (' + items.length + ')' : 'Ready';
+  renderCards(homeItems);
 }
 
 async function doSearch() {
   const keyword = document.getElementById('q').value.trim();
   if (!keyword) return;
-  switchTab('home');
+  const subjectType = parseInt(document.getElementById('typeSel').value || '0', 10);
+  switchTab('results');
   document.getElementById('content').innerHTML = '';
-  document.getElementById('status').innerText = 'Searching...';
+  document.getElementById('status').innerText = 'Searching "' + keyword + '"...';
 
-  const mode = document.getElementById('modeSel').value;
-  let items = [];
-
-  if (mode === 'mobile' || mode === 'auto') {
-    const r = await callNative('searchMobile', { keyword, page: 1 });
-    items = extractItems(parseRaw(r));
+  let r = await callNative('searchH5', { keyword, page: 1, subjectType });
+  let items = extractItemsDeep(parseRaw(r));
+  if (!items.length) {
+    r = await callNative('searchMobile', { keyword, page: 1, subjectType });
+    items = extractItemsDeep(parseRaw(r));
   }
-  if (!items.length && (mode === 'h5' || mode === 'auto')) {
-    const r = await callNative('searchH5', { keyword, page: 1 });
-    items = extractItems(parseRaw(r));
-  }
-
-  lastResults = items;
+  searchResults = items;
   renderCards(items);
 }
 
@@ -248,7 +274,7 @@ function renderCards(items) {
   const grid = document.getElementById('content');
   grid.innerHTML = '';
   if (!items.length) {
-    document.getElementById('status').innerText = 'No results found. Check API Log tab for raw response.';
+    document.getElementById('status').innerText = 'No items found. Try another title (e.g. Avengers, Squid Game, Naruto).';
     return;
   }
   document.getElementById('status').innerText = '';
@@ -271,7 +297,8 @@ function switchTab(tab) {
   document.getElementById('tab-' + tab).classList.add('active');
   document.getElementById('debugBox').style.display = tab === 'debug' ? 'block' : 'none';
   document.getElementById('content').style.display = tab === 'debug' ? 'none' : 'grid';
-  if (tab === 'home') renderCards(lastResults);
+  if (tab === 'home') renderCards(homeItems);
+  if (tab === 'results') renderCards(searchResults);
   if (tab === 'saved') renderCards(favs);
   if (tab === 'debug') document.getElementById('status').innerText = '';
 }
@@ -282,33 +309,86 @@ async function openModal(item) {
   document.getElementById('m-desc').innerText = item.desc || 'Loading details...';
   document.getElementById('qualityChips').innerHTML = '';
   document.getElementById('downloadChips').innerHTML = '';
-  document.getElementById('streamStatus').innerText = 'Fetching subject details...';
+  document.getElementById('seasonChips').innerHTML = '';
+  document.getElementById('episodeChips').innerHTML = '';
+  document.getElementById('seIn').value = item.subjectType === 2 ? '1' : '0';
+  document.getElementById('epIn').value = item.subjectType === 2 ? '1' : '0';
+  document.getElementById('streamStatus').innerText = 'Loading subject details...';
   updateFavBtn();
   document.getElementById('modal').classList.add('open');
 
-  const detailRes = await callNative('getSubject', { subjectId: item.subjectId });
-  const detailJson = parseRaw(detailRes);
-  if (detailJson && detailJson.data) {
-    const s = detailJson.data.subject || detailJson.data;
-    if (s.description) document.getElementById('m-desc').innerText = s.description;
-    if (s.detailPath && !currentItem.detailPath) currentItem.detailPath = s.detailPath;
+  let detailRes = await callNative('detailH5', { subjectId: item.subjectId });
+  let dj = parseRaw(detailRes);
+  if (!dj || !dj.data) {
+    detailRes = await callNative('getSubject', { subjectId: item.subjectId });
+    dj = parseRaw(detailRes);
+  }
+
+  if (dj && dj.data) {
+    const sub = dj.data.subject || dj.data;
+    if (sub.description) document.getElementById('m-desc').innerText = sub.description;
+    if (sub.detailPath) currentItem.detailPath = sub.detailPath;
+    if (sub.subjectType === 2) {
+      document.getElementById('seIn').value = '1';
+      document.getElementById('epIn').value = '1';
+    }
+    const seasons = (dj.data.resource && dj.data.resource.seasons) || dj.data.seasons || [];
+    if (Array.isArray(seasons) && seasons.length) {
+      renderSeasons(seasons);
+    }
   }
   loadStreams();
 }
 
+function renderSeasons(seasons) {
+  const sBox = document.getElementById('seasonChips');
+  const eBox = document.getElementById('episodeChips');
+  sBox.innerHTML = '';
+  seasons.forEach((s, idx) => {
+    const seNum = s.se || (idx + 1);
+    const maxEp = s.maxEp || s.epCount || 12;
+    const b = document.createElement('button');
+    b.className = 'chip' + (idx === 0 ? ' active' : '');
+    b.innerText = 'S' + seNum;
+    b.onclick = () => {
+      document.querySelectorAll('#seasonChips .chip').forEach(c => c.classList.remove('active'));
+      b.classList.add('active');
+      document.getElementById('seIn').value = seNum;
+      renderEpisodes(seNum, maxEp);
+    };
+    sBox.appendChild(b);
+  });
+  if (seasons[0]) renderEpisodes(seasons[0].se || 1, seasons[0].maxEp || seasons[0].epCount || 12);
+}
+
+function renderEpisodes(seNum, maxEp) {
+  const eBox = document.getElementById('episodeChips');
+  eBox.innerHTML = '';
+  const limit = Math.min(maxEp, 50);
+  for (let i = 1; i <= limit; i++) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (i === 1 ? ' active' : '');
+    b.innerText = 'E' + i;
+    b.onclick = () => {
+      document.querySelectorAll('#episodeChips .chip').forEach(c => c.classList.remove('active'));
+      b.classList.add('active');
+      document.getElementById('seIn').value = seNum;
+      document.getElementById('epIn').value = i;
+      loadStreams();
+    };
+    eBox.appendChild(b);
+  }
+}
+
 function collectUrls(obj, out = []) {
   if (!obj || typeof obj !== 'object') return out;
-  if (Array.isArray(obj)) {
-    obj.forEach(v => collectUrls(v, out));
-    return out;
-  }
+  if (Array.isArray(obj)) { obj.forEach(v => collectUrls(v, out)); return out; }
   const u = obj.url || obj.playUrl || obj.streamUrl || obj.downloadUrl;
   if (typeof u === 'string' && (u.startsWith('http://') || u.startsWith('https://'))) {
-    if (u.includes('.mp4') || u.includes('.m3u8') || obj.resolution || obj.quality || obj.format) {
-      out.push({
-        url: u,
-        label: (obj.resolution || obj.quality || obj.format || 'Stream') + (obj.size ? ' (' + Math.round(obj.size/1048576) + 'MB)' : '')
-      });
+    if (u.includes('.mp4') || u.includes('.m3u8') || obj.resolutions || obj.resolution || obj.quality || obj.format) {
+      const lbl = (obj.resolutions || obj.resolution || obj.quality || obj.format || 'HD')
+        + (obj.size ? ' (' + Math.round(Number(obj.size)/1048576) + 'MB)' : '');
+      if (!out.some(x => x.url === u)) out.push({ url: u, label: lbl });
     }
   }
   Object.values(obj).forEach(v => collectUrls(v, out));
@@ -320,31 +400,30 @@ async function loadStreams() {
   const se = parseInt(document.getElementById('seIn').value || '0', 10);
   const ep = parseInt(document.getElementById('epIn').value || '0', 10);
   const statusEl = document.getElementById('streamStatus');
-  statusEl.innerText = 'Fetching streams (play-info/v2 -> play-info -> resource/v2 -> H5)...';
+  statusEl.innerText = `Loading streams (S${se} E${ep})...`;
 
   const payload = { subjectId: currentItem.subjectId, se, ep, detailPath: currentItem.detailPath || '' };
   let streams = [];
   let downloads = [];
 
-  const endpoints = ['playInfoV2', 'playInfoV1', 'resourceV2', 'playH5'];
+  const endpoints = ['playH5', 'downloadH5', 'playInfoV2', 'playInfoV1', 'resourceV2'];
   for (const act of endpoints) {
     const r = await callNative(act, payload);
-    const j = parseRaw(r);
-    const found = collectUrls(j);
+    const found = collectUrls(parseRaw(r));
     if (found.length) {
-      streams = found;
-      statusEl.innerText = `Loaded ${found.length} stream(s) via ${act} (${r.host})`;
-      break;
+      if (act === 'downloadH5') downloads = found;
+      if (!streams.length) {
+        streams = found;
+        statusEl.innerText = `Playing via ${act} (${r.host})`;
+      }
+      if (streams.length && downloads.length) break;
     }
   }
-
-  const dlRes = await callNative('downloadH5', payload);
-  downloads = collectUrls(parseRaw(dlRes));
 
   const qBox = document.getElementById('qualityChips');
   qBox.innerHTML = '';
   if (!streams.length) {
-    statusEl.innerText = 'No playable stream returned. Try changing SE/EP (e.g., 1/1 for series, 0/0 for movies) or check API Log.';
+    statusEl.innerText = 'No stream found for S' + se + ' E' + ep + '. Try S0 E0 for movies or S1 E1 for series.';
   } else {
     streams.forEach((s, idx) => {
       const b = document.createElement('button');
@@ -362,7 +441,7 @@ async function loadStreams() {
 
   const dBox = document.getElementById('downloadChips');
   dBox.innerHTML = '';
-  downloads.forEach(d => {
+  (downloads.length ? downloads : streams).forEach(d => {
     const b = document.createElement('button');
     b.className = 'chip';
     b.style.borderColor = '#ff2558';
@@ -372,16 +451,17 @@ async function loadStreams() {
   });
 }
 
-function playUrl(url) {
+function playUrl(rawUrl) {
   const video = document.getElementById('videoEl');
   if (hls) { hls.destroy(); hls = null; }
-  if (url.includes('.m3u8') && window.Hls && Hls.isSupported()) {
+  const finalUrl = window.NativeAPI ? window.NativeAPI.proxyUrl(rawUrl, currentHost) : rawUrl;
+  if (rawUrl.includes('.m3u8') && window.Hls && Hls.isSupported()) {
     hls = new Hls();
-    hls.loadSource(url);
+    hls.loadSource(finalUrl);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
   } else {
-    video.src = url;
+    video.src = finalUrl;
     video.play().catch(() => {});
   }
 }
@@ -407,7 +487,7 @@ function toggleFav() {
   updateFavBtn();
 }
 
-initVisitor();
+initApp();
 </script>
 </body>
 </html>

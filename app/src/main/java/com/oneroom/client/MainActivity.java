@@ -23,12 +23,14 @@ public class MainActivity extends AppCompatActivity {
     private WebChromeClient.CustomViewCallback customViewCallback;
     private FrameLayout rootLayout;
     private final ApiClient apiClient = new ApiClient();
+    private final StreamProxy streamProxy = new StreamProxy();
     private final ExecutorService executor = Executors.newCachedThreadPool();
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        streamProxy.start();
 
         rootLayout = new FrameLayout(this);
         webView = new WebView(this);
@@ -83,6 +85,12 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onDestroy() {
+        streamProxy.stop();
+        super.onDestroy();
+    }
+
     private class NativeBridge {
         @JavascriptInterface
         public void call(final int reqId, final String action, final String payloadJson) {
@@ -98,6 +106,11 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> webView.evaluateJavascript(
                         "window.__resolveNative(" + reqId + "," + JSONObject.quote(finalRes) + ");", null));
             });
+        }
+
+        @JavascriptInterface
+        public String proxyUrl(final String url, final String referer) {
+            return streamProxy.buildProxyUrl(url, referer);
         }
 
         @JavascriptInterface
